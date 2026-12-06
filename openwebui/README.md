@@ -19,7 +19,15 @@ The realm import runs only on initial creation. For a later OIDC secret rotation
 
 ## Connect the staging MCP server
 
-After deploying the scheduler version with Open WebUI client support, use an Open WebUI administrator account to add one **External Tool Server** under **Settings → Integrations**. Open WebUI stores the registered OAuth client in its database. Add this connection alongside the existing postgres-mcp connection.
+After deploying the scheduler version with Open WebUI client support and syncing Open WebUI, a cluster operator can register the native connection using the backend's static-client discovery and encrypted client record. Run from the repository root. The command reads only the dedicated MCP secret, locks the connections row and appends one entry. A repeat invocation checks the existing registration. It creates no user authorization grants.
+
+```bash
+set -o pipefail
+kubectl -n openwebui get secret lfstaff-stg-oauth -o go-template='{{index .data "client-secret" | base64decode}}' |
+  kubectl -n openwebui exec -i statefulset/openwebui-open-webui -c open-webui -- python -c "$(cat openwebui/register-lfstaff.py)"
+```
+
+Open WebUI loads the registered client on demand or on its next startup. Grant access to individual approved operators in Integrations when enrolling them. For manual registration or rotation, use an Open WebUI administrator account to add or edit the **External Tool Server** under **Settings → Integrations**. Open WebUI stores the registered OAuth client in its database. Add this connection alongside the existing postgres-mcp connection.
 
 | Open WebUI setting | Value |
 | --- | --- |
