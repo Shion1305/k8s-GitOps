@@ -21,6 +21,31 @@ extraEnvVars:
   # appear automatically under Admin Panel -> Settings -> Tools
   - name: TOOL_SERVER_CONNECTIONS
     value: '[{"type":"openapi","url":"http://mcpo.openwebui.svc.cluster.local:8000/postgres","spec_type":"url","path":"openapi.json","auth_type":"none","key":"","config":{}}]'
+  # Keycloak creates an Open WebUI identity on first sign-in. An administrator
+  # approves pending accounts. Email/password registration stays disabled.
+  - name: WEBUI_URL
+    value: "https://chat.shion1305.com"
+  - name: ENABLE_OAUTH_SIGNUP
+    value: "true"
+  - name: DEFAULT_USER_ROLE
+    value: pending
+  - name: OAUTH_MERGE_ACCOUNTS_BY_EMAIL
+    value: "false"
+  - name: OAUTH_PROVIDER_NAME
+    value: Keycloak
+  - name: OPENID_PROVIDER_URL
+    value: "https://keycloak.shion1305.com/realms/openwebui/.well-known/openid-configuration"
+  - name: OPENID_REDIRECT_URI
+    value: "https://chat.shion1305.com/oauth/oidc/callback"
+  - name: OAUTH_CLIENT_ID
+    value: openwebui
+  - name: OAUTH_CLIENT_SECRET
+    valueFrom:
+      secretKeyRef:
+        name: openwebui-oidc
+        key: client-secret
+  - name: OAUTH_CODE_CHALLENGE_METHOD
+    value: S256
   - name: ENABLE_SIGNUP
     value: "False"
   - name: ENABLE_TOOLS_BY_DEFAULT
