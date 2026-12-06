@@ -14,3 +14,4 @@ resources:
   - harbor-realm.yaml
   - nc-chotatsu-realm.yaml
   - credential-exposure-realm.yaml
+  - openwebui-realm.yaml
