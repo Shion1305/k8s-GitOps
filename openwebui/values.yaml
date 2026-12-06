@@ -23,6 +23,8 @@ extraEnvVars:
     value: '[{"type":"openapi","url":"http://mcpo.openwebui.svc.cluster.local:8000/postgres","spec_type":"url","path":"openapi.json","auth_type":"none","key":"","config":{}}]'
   # Keycloak creates an Open WebUI identity on first sign-in. An administrator
   # approves pending accounts. Email/password registration stays disabled.
+  - name: WEBUI_SECRET_KEY_FILE
+    value: /app/backend/data/.webui_secret_key
   - name: WEBUI_URL
     value: "https://chat.shion1305.com"
   - name: ENABLE_OAUTH_SIGNUP

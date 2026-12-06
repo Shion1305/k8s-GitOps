@@ -11,6 +11,8 @@ Before syncing the realm and Helm release, provision the following independent r
 | Open WebUI OIDC login | `openwebui/openwebui-oidc`, key `client-secret` | `keycloak/openwebui-oidc`, key `client-secret`, read by the realm import |
 | LFStaff staging MCP client | `openwebui/lfstaff-stg-oauth`, key `client-secret` | `MCP_OPENWEBUI_CLIENT_SECRET` in the event-scheduler GitHub `staging` environment |
 
+Open WebUI reads its signing and OAuth encryption key from `/app/backend/data/.webui_secret_key` on the existing PVC. For an installation being upgraded from the default ephemeral file, preserve its current key at that path with mode 0600 before the first rollout.
+
 Sync Keycloak and wait for the realm import to complete before testing sign-in. The discovery document is `https://keycloak.shion1305.com/realms/openwebui/.well-known/openid-configuration`. Open WebUI uses the authorization code flow with PKCE S256 and the exact callback `https://chat.shion1305.com/oauth/oidc/callback`. The existing local administrator can still sign in during setup.
 
 The realm import runs only on initial creation. For a later OIDC secret rotation, update the existing client in Keycloak, update both Kubernetes copies and roll Open WebUI. When rotating the MCP secret, update its two destinations, deploy the staging Worker and re-register the saved external tool in Open WebUI.
