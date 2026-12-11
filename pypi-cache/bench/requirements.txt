@@ -4,7 +4,7 @@
 # binaries: pyarrow / scipy / numpy / polars + a wide transitive tree via
 # marimo). NOT a runtime dependency of anything in this repo.
 numpy==2.1.3
-scipy==1.14.1
+scipy==1.18.1
 pandas==2.2.3
 pyarrow==26.0.0
 polars==2.1.0
