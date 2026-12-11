@@ -8,5 +8,5 @@ scipy==1.14.1
 pandas==2.2.3
 pyarrow==26.0.0
 polars==2.1.0
-scikit-learn==1.5.2
+scikit-learn==1.10.0
 marimo==0.23.9
