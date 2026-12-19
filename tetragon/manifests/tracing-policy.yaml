@@ -1,0 +1,33 @@
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicyNamespaced
+metadata:
+  name: tetragon-canary
+  namespace: tetragon-canary
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  nodeSelector:
+    matchLabels:
+      node-restriction.kubernetes.io/tetragon-pilot: "true"
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: tetragon-canary-client
+  kprobes:
+    - call: security_file_permission
+      syscall: false
+      args:
+        - index: 0
+          type: file
+        - index: 1
+          type: int
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: Prefix
+              values:
+                - /tmp/tetragon-canary/
+    - call: tcp_connect
+      syscall: false
+      args:
+        - index: 0
+          type: sock
