@@ -48,7 +48,7 @@ spec:
               mountPath: /opt/garm/bin
       containers:
         - name: garm-server
-          image: alpine:3.24
+          image: alpine:3.25
           imagePullPolicy: IfNotPresent
           command:
             - sh
