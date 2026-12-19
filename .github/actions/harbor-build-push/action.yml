@@ -205,7 +205,7 @@ runs:
     - if: inputs.push == 'true'
       uses: aquaproj/aqua-installer@v4.1.0
       with:
-        aqua_version: v2.59.1
+        aqua_version: v2.66.4
         aqua_opts: -l -a
 
     # Exchange the workflow's GitHub OIDC token for the Harbor robot
