@@ -1,0 +1,20 @@
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: falco-pilot
+spec:
+  route:
+    receiver: pagerduty
+    groupBy: [alertname, namespace]
+    matchers:
+      - name: alertname
+        matchType: '=~'
+        value: FalcoPilotContainerShell|FalcoPilotDroppedSyscalls
+  receivers:
+    - name: pagerduty
+      pagerdutyConfigs:
+        - routingKey:
+            name: pagerduty-events
+            key: routing-key
+          severity: warning
+          sendResolved: true
