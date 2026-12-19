@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.26
+# syntax=docker/dockerfile:1.29
 
 # Keep both sources pinned to multi-platform OCI indexes. BuildKit selects the
 # toolchain matching each output platform without running rustup under QEMU.
