@@ -1,0 +1,33 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: falco-pilot
+spec:
+  groups:
+    - name: falco-pilot
+      rules:
+        - alert: FalcoPilotContainerShell
+          expr: |
+            sum by (pod) (
+              increase(falcosecurity_falco_rules_matches_total{
+                namespace="falco",
+                source="syscall",
+                rule_name="Terminal shell in container"
+              }[10m])
+            ) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: Falco detected a terminal shell in a container
+            description: Check the pilot sensor logs for workload context and confirm whether the shell was expected.
+        - alert: FalcoPilotDroppedSyscalls
+          expr: |
+            sum by (pod) (
+              rate(falcosecurity_scap_n_drops_buffer_total{namespace="falco"}[5m])
+            ) > 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Falco is consistently dropping kernel events
+            description: Review the pilot sensor load and kernel buffer metrics before expanding coverage.

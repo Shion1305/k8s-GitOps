@@ -71,6 +71,14 @@
         "renovate",
         "major"
       ]
+    },
+    {
+      "description": "Require manual review for Falco sensor dependency updates",
+      "matchFileNames": [
+        "apps/falco-app.yaml",
+        "falco/**"
+      ],
+      "automerge": false
     }
   ],
   "argocd": {

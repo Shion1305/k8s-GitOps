@@ -1,0 +1,74 @@
+image:
+  tag: "0.45.2@sha256:1562a643953f938e02f47319b5214d93a235f11f646d60e9b8a516fd5a64698e"
+
+nodeSelector:
+  kubernetes.io/os: linux
+  kubernetes.io/arch: amd64
+  node-restriction.kubernetes.io/falco-pilot: "true"
+tolerations: []
+
+driver:
+  kind: modern_ebpf
+  loader:
+    enabled: false
+  modernEbpf:
+    leastPrivileged: true
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: ["ALL"]
+    add: ["BPF", "PERFMON", "SYS_RESOURCE", "SYS_PTRACE"]
+
+serviceAccount:
+  create: false
+  name: falco-pilot
+rbac:
+  create: false
+
+collectors:
+  kubernetes:
+    enabled: false
+  containerEngine:
+    pluginRef: ghcr.io/falcosecurity/plugins/plugin/container:0.7.6
+    engines:
+      docker:
+        enabled: false
+      podman:
+        enabled: false
+      containerd:
+        enabled: false
+      cri:
+        enabled: true
+        sockets: ["/run/containerd/containerd.sock"]
+      lxc:
+        enabled: false
+      libvirt_lxc:
+        enabled: false
+      bpm:
+        enabled: false
+
+falcoctl:
+  image:
+    tag: "0.14.3@sha256:2230fb4802aafe09455b58d38f8f1faedd8f09f042e9a18fffd397e63488c023"
+  artifact:
+    follow:
+      enabled: false
+  config:
+    artifact:
+      install:
+        # The installer mounts an empty directory over the image's rules.
+        # The chart adds the explicitly versioned container plugin to this list.
+        refs: ["ghcr.io/falcosecurity/rules/falco-rules:5.2.0"]
+        resolveDeps: false
+
+falco:
+  json_output: true
+  json_include_output_property: false
+
+metrics:
+  enabled: true
+  interval: 30s
+  kernelEventCountersEnabled: true
+serviceMonitor:
+  create: true
