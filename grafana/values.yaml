@@ -8,6 +8,7 @@ global:
 prometheus:
   enabled: true
   prometheusSpec:
+    externalUrl: https://prometheus.i.shion1305.com/
     # Give the startup probe enough runway for a full WAL replay. On this
     # HDD-backed longhorn volume replay can take far longer than the operator's
     # default 15m budget (esp. under I/O contention), and a mid-replay probe
@@ -72,6 +73,7 @@ grafana:
 alertmanager:
   enabled: true
   alertmanagerSpec:
+    externalUrl: https://alertmanager.i.shion1305.com/
     storage:
       volumeClaimTemplate:
         spec:

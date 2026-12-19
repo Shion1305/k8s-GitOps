@@ -4,6 +4,7 @@ resources:
   - namespace.yaml
   - reference-grant.yaml
   - httproute-external.yaml
+  - httproutes-monitoring-internal.yaml
   - grafana.yaml
   - datasource.yaml
   - datasource-loki.yaml
