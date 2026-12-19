@@ -1,0 +1,22 @@
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaFolder
+metadata:
+  name: runtime-security
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: main-grafana
+  title: Security
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: runtime-security
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: main-grafana
+  folderRef: runtime-security
+  configMapRef:
+    name: runtime-security-dashboard
+    key: runtime-security.json
