@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tetragon
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://helm.cilium.io
+      chart: tetragon
+      targetRevision: 1.8.0
+      helm:
+        valueFiles:
+          - $values/tetragon/values.yaml
+    - repoURL: https://github.com/Shion1305/k8s-GitOps.git
+      targetRevision: HEAD
+      ref: values
+    - repoURL: https://github.com/Shion1305/k8s-GitOps.git
+      targetRevision: HEAD
+      path: tetragon/manifests
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tetragon
+  # Keep the first sync and subsequent pilot changes operator-triggered.
+  syncPolicy:
+    syncOptions:
+      - ServerSideApply=true

@@ -1,0 +1,49 @@
+nodeSelector:
+  kubernetes.io/os: linux
+  kubernetes.io/arch: amd64
+  node-restriction.kubernetes.io/tetragon-pilot: "true"
+tolerations: []
+
+crds:
+  installMethod: helm
+tetragonOperator:
+  enabled: false
+rthooks:
+  enabled: false
+
+tetragon:
+  image:
+    override: quay.io/cilium/tetragon:v1.8.0@sha256:5ed9088a1582131d71b06c98e0d549a37a71ae63ab13aabefc7a47553c822a9d
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 768Mi
+  enablePolicyFilter: true
+  enableKeepSensorsOnExit: false
+  cri:
+    enabled: false
+  exportAllowList: |-
+    {"namespace":["tetragon-canary"],"event_set":["PROCESS_EXEC","PROCESS_KPROBE"]}
+  exportRateLimit: 120
+  exportFileMaxSizeMB: 5
+  exportFileMaxBackups: 2
+  prometheus:
+    metricsLabelFilter: "namespace"
+    serviceMonitor:
+      enabled: true
+      scrapeInterval: 30s
+
+export:
+  stdout:
+    image:
+      override: quay.io/cilium/hubble-export-stdout:v1.1.1@sha256:cf701f96d1c8de30231792e35733e1ab07451e11751ef4f676f482836759da06
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi

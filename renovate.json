@@ -73,10 +73,12 @@
       ]
     },
     {
-      "description": "Require manual review for Falco sensor dependency updates",
+      "description": "Require manual review for runtime sensor dependency updates",
       "matchFileNames": [
         "apps/falco-app.yaml",
-        "falco/**"
+        "falco/**",
+        "apps/tetragon-app.yaml",
+        "tetragon/**"
       ],
       "automerge": false
     }

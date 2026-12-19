@@ -1,0 +1,105 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: tetragon-canary-client
+  namespace: tetragon-canary
+  labels:
+    app.kubernetes.io/name: tetragon-canary-client
+spec:
+  automountServiceAccountToken: false
+  activeDeadlineSeconds: 900
+  restartPolicy: Never
+  nodeSelector:
+    node-restriction.kubernetes.io/tetragon-pilot: "true"
+  tolerations:
+    - key: node.kubernetes.io/unschedulable
+      operator: Exists
+      effect: NoSchedule
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    fsGroup: 65534
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: client
+      image: busybox:1.37.0
+      command: ["/bin/sh", "-ec", "printf 'Tetragon canary fixture\n' >/tmp/tetragon-canary/marker; exec sleep 900"]
+      resources:
+        requests:
+          cpu: 10m
+          memory: 8Mi
+        limits:
+          cpu: 50m
+          memory: 32Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      volumeMounts:
+        - name: marker
+          mountPath: /tmp/tetragon-canary
+  volumes:
+    - name: marker
+      emptyDir:
+        sizeLimit: 1Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: tetragon-canary-target
+  namespace: tetragon-canary
+  labels:
+    app.kubernetes.io/name: tetragon-canary-target
+spec:
+  automountServiceAccountToken: false
+  activeDeadlineSeconds: 900
+  restartPolicy: Never
+  nodeSelector:
+    node-restriction.kubernetes.io/tetragon-pilot: "true"
+  tolerations:
+    - key: node.kubernetes.io/unschedulable
+      operator: Exists
+      effect: NoSchedule
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: target
+      image: busybox:1.37.0
+      command: ["httpd", "-f", "-p", "8080", "-h", "/etc"]
+      ports:
+        - name: http
+          containerPort: 8080
+      readinessProbe:
+        httpGet:
+          port: http
+          path: /hostname
+      resources:
+        requests:
+          cpu: 10m
+          memory: 8Mi
+        limits:
+          cpu: 50m
+          memory: 32Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tetragon-canary-target
+  namespace: tetragon-canary
+spec:
+  selector:
+    app.kubernetes.io/name: tetragon-canary-target
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
