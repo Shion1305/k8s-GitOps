@@ -23,6 +23,13 @@ kubectl -n falco logs daemonset/falco -c falco --tail=100
 
 ## Verify the notification path
 
+After the Argo CD sync, wait for the shared PagerDuty integration key to sync into `falco` via External Secrets. Confirm that Alertmanager lists the `falco/falco-pilot/pagerduty` receiver before triggering a test incident.
+
+```sh
+kubectl -n falco wait --for=create externalsecret/pagerduty-events --timeout=2m
+kubectl -n falco wait --for=condition=Ready externalsecret/pagerduty-events --timeout=2m
+```
+
 Use a disposable namespace and a tokenless pod on the labeled worker. The smoke-test pod tolerates the worker’s cordon so the cordon can stay in place.
 
 ```sh
@@ -49,7 +56,7 @@ kubectl -n falco-smoke wait --for=condition=Ready pod/falco-smoke --timeout=2m
 kubectl -n falco-smoke exec -it falco-smoke -- sh -c 'printf "Falco pilot\n"'
 ```
 
-Look for `Terminal shell in container` in the Falco logs and verify `FalcoPilotContainerShell` reaches the existing Alertmanager receiver. Delete the `falco-smoke` namespace when finished. Before expanding, review sensor CPU and memory, event drops, and alert volume during normal use. Run a native kernel probe and repeat the smoke test on an arm64 worker before adding arm64 coverage.
+Look for `Terminal shell in container` in the Falco logs. If this is the first match since startup, wait until Prometheus has scraped its counter and run the shell command again so Prometheus can measure the increase. Verify that `FalcoPilotContainerShell` triggers a PagerDuty incident and that PagerDuty resolves it after the alert clears. Delete the `falco-smoke` namespace when finished. Before expanding, review sensor CPU and memory, event drops, and alert volume during normal use. Run a native kernel probe and repeat the smoke test on an arm64 worker before adding arm64 coverage.
 
 ## Stop the pilot
 

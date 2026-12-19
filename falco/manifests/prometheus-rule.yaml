@@ -8,7 +8,7 @@ spec:
       rules:
         - alert: FalcoPilotContainerShell
           expr: |
-            sum by (pod) (
+            sum by (namespace, pod) (
               increase(falcosecurity_falco_rules_matches_total{
                 namespace="falco",
                 source="syscall",
@@ -22,7 +22,7 @@ spec:
             description: Check the pilot sensor logs for workload context and confirm whether the shell was expected.
         - alert: FalcoPilotDroppedSyscalls
           expr: |
-            sum by (pod) (
+            sum by (namespace, pod) (
               rate(falcosecurity_scap_n_drops_buffer_total{namespace="falco"}[5m])
             ) > 0
           for: 5m
