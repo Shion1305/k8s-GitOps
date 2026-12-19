@@ -89,7 +89,7 @@ spec:
         - name: configure-oidc
           # Digest-pinned to defeat tag-mutation supply-chain attacks. Update
           # both tag and digest together. (alpine/curl 8.17.0 amd64+arm64.)
-          image: alpine/curl:8.23.0@sha256:423fe846edd6e4d3181e3092f2c322c85861871d0dc1e774346e1d02684e5e4c
+          image: alpine/curl:8.23.0@sha256:8692f68b4ecf2fdbf2b07cf17ba114702cfdceb1b374c9973ca8f0e6ced13d37
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
