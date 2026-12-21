@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.26
+# syntax=docker/dockerfile:1.29
 FROM ghcr.io/actions/actions-runner:2.338.2
 
 USER root
