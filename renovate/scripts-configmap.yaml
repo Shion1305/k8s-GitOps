@@ -4,6 +4,25 @@ metadata:
   name: renovate-scripts
   namespace: renovate
 data:
+  organization-configs.json: |
+    {
+      "ynufes-tech": {
+        "onboarding": false,
+        "forkProcessing": "enabled",
+        "osvVulnerabilityAlerts": true,
+        "vulnerabilityAlerts": {
+          "vulnerabilityFixStrategy": "highest"
+        },
+        "force": {
+          "groupName": "all dependencies",
+          "groupSlug": "all",
+          "separateMajorMinor": false,
+          "separateMinorPatch": false,
+          "separateMultipleMajor": false,
+          "separateMultipleMinor": false
+        }
+      }
+    }
   run-renovate.sh: |
     #!/bin/bash
     set -e
@@ -54,10 +73,25 @@ data:
     echo "Generating JWT for GitHub App authentication..."
     JWT=$(generate_jwt "$RENOVATE_APP_ID" "$RENOVATE_APP_PRIVATE_KEY")
 
+    # Helm supplies the default config file. Only matched accounts receive an overlay.
+    CONFIGS="$(dirname "$0")/organization-configs.json"
+    jq -e 'type == "object" and all(to_entries[];
+      .key == (.key | ascii_downcase) and (.value | type == "object")
+    )' "$CONFIGS" >/dev/null
+
+    run_installation() {
+      if [ -n "$OVERRIDE" ]; then
+        echo "Applying Renovate configuration for $ACCOUNT"
+        RENOVATE_CONFIG="$OVERRIDE" renovate "$@"
+      else
+        renovate "$@"
+      fi
+    }
+
     echo "Fetching list of installations..."
     if ! INSTALLATIONS=$(curl -fsS -H "Authorization: Bearer $JWT" \
       -H "Accept: application/vnd.github+json" \
-      https://api.github.com/app/installations | jq -er '.[].id'); then
+      https://api.github.com/app/installations | jq -er '.[] | [.id, (.account.login | ascii_downcase)] | @tsv'); then
       echo "ERROR: Could not discover installations for this GitHub App"
       exit 1
     fi
@@ -68,7 +102,7 @@ data:
     # Process each installation
     CURRENT=0
     EXIT_STATUS=0
-    for INSTALLATION_ID in $INSTALLATIONS; do
+    while IFS=$'\t' read -r INSTALLATION_ID ACCOUNT; do
       CURRENT=$((CURRENT + 1))
       echo ""
       echo "========================================="
@@ -100,7 +134,12 @@ data:
       echo "Running Renovate..."
       export RENOVATE_TOKEN="$TOKEN"
 
-      if renovate "$@"; then
+      OVERRIDE=$(jq -c --arg account "$ACCOUNT" '
+        if has($account) then
+          ((env.RENOVATE_CONFIG // "{}") | fromjson) * .[$account]
+        else empty end
+      ' "$CONFIGS")
+      if run_installation "$@" </dev/null; then
         echo "✓ Renovate completed successfully for installation $INSTALLATION_ID"
       else
         echo "✗ Renovate failed for installation $INSTALLATION_ID"
@@ -109,7 +148,7 @@ data:
 
       # Unset token for security
       unset RENOVATE_TOKEN TOKEN TOKEN_RESPONSE
-    done
+    done <<< "$INSTALLATIONS"
 
     echo ""
     echo "========================================="

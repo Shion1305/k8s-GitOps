@@ -34,7 +34,9 @@ elif command == "curl":
         if state.get("discovery_failure"):
             print(json.dumps({"message": "Service unavailable"}))
             sys.exit(22 if any("-f" in arg or "--fail" in arg for arg in sys.argv) else 0)
-        print(json.dumps([{"id": number} for number in [1, 2, 3]]))
+        accounts = ["example", "YNUFes-Tech", "ynufes-tech-other"]
+        print(json.dumps([{"id": i, "account": {"login": name}}
+                          for i, name in enumerate(accounts, 1)]))
     else:
         installation = int(url.split("/")[-2])
         auth = next(arg for arg in sys.argv if arg.startswith("Authorization: Bearer "))
@@ -48,6 +50,7 @@ elif command == "curl":
         print(json.dumps({"token": token}))
 elif command == "renovate":
     installation = state["tokens"][os.environ["RENOVATE_TOKEN"]]
+    state.setdefault("configs", []).append(os.getenv("RENOVATE_CONFIG"))
     state["processed"].append(installation)
     state["arguments"].append(sys.argv[1:])
     state["now"] += state["duration"]
@@ -76,6 +79,11 @@ class WrapperTests(unittest.TestCase):
             )
             wrapper = root / "wrapper.sh"
             wrapper.write_text(script)
+            configs = subprocess.check_output(
+                ["yq", "-r", '.data."organization-configs.json"', str(CONFIG_MAP)],
+                text=True,
+            )
+            (root / "organization-configs.json").write_text(configs)
             key = subprocess.check_output(
                 ["openssl", "genrsa", "2048"], stderr=subprocess.DEVNULL, text=True
             )
@@ -89,6 +97,7 @@ class WrapperTests(unittest.TestCase):
                     **os.environ,
                     "PATH": f"{root}{os.pathsep}{os.environ['PATH']}",
                     "WRAPPER_TEST_DIR": str(root),
+                    "RENOVATE_CONFIG": '{"timezone":"UTC"}',
                     "RENOVATE_APP_ID": "1",
                     "RENOVATE_APP_PRIVATE_KEY": key,
                 },
@@ -107,6 +116,18 @@ class WrapperTests(unittest.TestCase):
         self.assertEqual(state["processed"], [1, 2, 3], result.stdout + result.stderr)
         self.assertEqual(state["arguments"], [["--dry-run=full"]] * 3)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_organization_config_is_scoped_to_exact_installation(self):
+        result, state = self.run_wrapper()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        before, override, after = map(json.loads, state["configs"])
+        self.assertEqual(before, {"timezone": "UTC"})
+        self.assertEqual(after, before)
+        self.assertEqual(override["timezone"], "UTC")
+        self.assertEqual(override["force"]["groupSlug"], "all")
+        self.assertFalse(override["force"]["separateMajorMinor"])
+        self.assertFalse(override["force"]["separateMinorPatch"])
+        self.assertEqual(override["forkProcessing"], "enabled")
 
     def test_token_failure_marks_job_failed_but_continues_other_installations(self):
         result, state = self.run_wrapper(duration=0, token_failure=2)

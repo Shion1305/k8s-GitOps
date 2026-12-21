@@ -87,6 +87,32 @@ access is controlled by the GitHub App installation. New repositories may
 receive a `Configure Renovate` onboarding PR that must be merged before regular
 dependency update PRs are created.
 
+## Per-organization configuration
+
+The Helm config in `values.yaml` remains the shared default. To customize an
+installation, add its lowercase GitHub account login to
+`organization-configs.json` in `scripts-configmap.yaml`. Each value is a
+Renovate configuration object. Use exact names and keep secrets out of this map.
+
+The wrapper matches the installation account case-insensitively and passes the
+override via `RENOVATE_CONFIG` to just that process. If this environment variable
+already contains JSON, objects merge recursively and override arrays replace
+existing arrays. Renovate then combines the result with its Helm config file.
+Accounts absent from the map run with their original environment.
+
+For `ynufes-tech`, the bot processes forks and can start without onboarding PRs
+because the shared config makes repository configuration optional. Grouping is
+enforced with `force` so older repository rules cannot split major and minor
+updates. Security fixes target the latest eligible version and share the same
+group. A breaking upgrade can delay a security fix in that PR. Special updates
+such as replacements and lock file maintenance may still be separate. This
+configuration does not enable automatic merging or releases.
+
+Run `python3 renovate/tests/test-wrapper.py` from the repository root to check
+installation isolation and failure handling. After deployment, check the job
+logs for `Applying Renovate configuration for ynufes-tech` and verify the
+`renovate/all` branch in a repository with pending updates.
+
 ## Monitoring
 
 ```bash
