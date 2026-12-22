@@ -106,7 +106,8 @@ For `ynufes-tech` the bot can process forks without onboarding. Renovate groups
 ordinary upgrades in `renovate/all` and vulnerability fixes in `renovate/security`.
 It targets the lowest fixed version to avoid unnecessary major upgrades.
 Only the 13 listed sites opt into Renovate-managed squash merges for npm
-security patches and minor updates that are not flagged as breaking. Every
+security patches and minor updates that are not flagged as breaking. The same policy covers pnpm version inputs in security.yaml and security.yml
+managed by GitHub Actions. Other workflow dependencies stay manual. Every
 update in the group must qualify. Renovate waits for CI on a subsequent run.
 The GitHub auto-merge toggle can remain off. Unlisted repositories and
 major updates retain manual review.

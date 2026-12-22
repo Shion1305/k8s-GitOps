@@ -129,7 +129,13 @@ class WrapperTests(unittest.TestCase):
         security = override["vulnerabilityAlerts"]
         self.assertEqual(security["groupSlug"], "security")
         self.assertEqual(security["vulnerabilityFixStrategy"], "lowest")
-        rule, = override["packageRules"]
+        rule, pin = override["packageRules"]
+        self.assertEqual(pin["matchManagers"], ["github-actions"])
+        self.assertEqual(pin["matchDepTypes"], ["uses-with"])
+        self.assertEqual(pin["matchDepNames"], ["pnpm"])
+        self.assertEqual(pin["matchFileNames"], [".github/workflows/security.yaml", ".github/workflows/security.yml"])
+        for key in ("matchRepositories", "matchUpdateTypes", "matchJsonata", "automerge", "automergeStrategy", "ignoreTests", "platformAutomerge"):
+            self.assertEqual(pin[key], rule[key])
         self.assertEqual(rule["matchManagers"], ["npm"])
         self.assertEqual(rule["matchUpdateTypes"], ["patch", "minor"])
         self.assertIn("isVulnerabilityAlert = true", rule["matchJsonata"][0])

@@ -37,6 +37,29 @@ data:
             "automergeStrategy": "squash",
             "platformAutomerge": false,
             "ignoreTests": false
+          },
+          {
+            "description": "Squash non-breaking pnpm security pins in CI only on sites with security CI",
+            "matchRepositories": [
+              "ynufes-tech/ynufes-seiryo22", "ynufes-tech/ynufes-tokiwa22",
+              "ynufes-tech/ynufes-seiryo23", "ynufes-tech/ynufes-tokiwa23",
+              "ynufes-tech/ynufes-seiryo24", "ynufes-tech/ynufes-tokiwa24",
+              "ynufes-tech/ynufes-seiryo25", "ynufes-tech/ynufes-tokiwa25",
+              "ynufes-tech/25-Welcome-page", "ynufes-tech/26-welcome-page",
+              "ynufes-tech/ynufes-seiryo26", "ynufes-tech/ynufes-tokiwa26",
+              "ynufes-tech/ynufes-sponsor-page"
+            ],
+            "matchManagers": ["github-actions"],
+            "matchDepTypes": ["uses-with"],
+            "matchDepNames": ["pnpm"],
+            "matchFileNames": [".github/workflows/security.yaml", ".github/workflows/security.yml"],
+            "matchUpdateTypes": ["patch", "minor"],
+            "matchJsonata": ["isVulnerabilityAlert = true and ($not($exists(isBreaking)) or isBreaking = false)"],
+            "automerge": true,
+            "automergeType": "pr",
+            "automergeStrategy": "squash",
+            "platformAutomerge": false,
+            "ignoreTests": false
           }
         ],
         "force": {
