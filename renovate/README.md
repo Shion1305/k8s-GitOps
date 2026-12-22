@@ -100,13 +100,14 @@ already contains JSON, objects merge recursively and override arrays replace
 existing arrays. Renovate then combines the result with its Helm config file.
 Accounts absent from the map run with their original environment.
 
-For `ynufes-tech`, the bot processes forks and can start without onboarding PRs
-because the shared config makes repository configuration optional. Grouping is
-enforced with `force` so older repository rules cannot split major and minor
-updates. Security fixes target the latest eligible version and share the same
-group. A breaking upgrade can delay a security fix in that PR. Special updates
-such as replacements and lock file maintenance may still be separate. This
-configuration does not enable automatic merging or releases.
+For `ynufes-tech` the bot can process forks without onboarding. Renovate groups
+ordinary upgrades in `renovate/all` and vulnerability fixes in `renovate/security`.
+It targets the lowest fixed version to avoid unnecessary major upgrades.
+Only the 13 listed sites opt into Renovate-managed squash merges for npm
+security patches and minor updates that are not flagged as breaking. Every
+update in the group must qualify. Renovate waits for CI on a subsequent run.
+The GitHub auto-merge toggle can remain off. Unlisted repositories and
+major updates retain manual review.
 
 Run `python3 renovate/tests/test-wrapper.py` from the repository root to check
 installation isolation and failure handling. After deployment, check the job
@@ -174,7 +175,7 @@ real credentials or network access and also run in manifest validation CI.
 
 The hourly wrapper uses the ynufes-tech installation to reconcile signed
 automation/audit-candidate commits from the 13 website workflows. No App
-key is sent to Actions. Renovate retains its single routine update group.
+key is sent to Actions. This separate audit path covers indirect lockfile issues. Both paths can open a PR when different fixes are available.
 The publisher owns security/pnpm-audit. Manual changes stop replacement.
 A complete repair can squash only after the expected GitHub Actions checks,
 all reported checks and statuses, and GitHub merge rules pass on the current
