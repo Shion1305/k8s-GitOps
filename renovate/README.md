@@ -169,3 +169,17 @@ real credentials or network access and also run in manifest validation CI.
 - [Renovate Docs](https://docs.renovatebot.com/) | [Self-Hosted Config](https://docs.renovatebot.com/self-hosted-configuration/)
 - [GitHub App Setup](https://docs.renovatebot.com/modules/platform/github/) | [Helm Chart](https://github.com/renovatebot/helm-charts)
 - [GitHub App REST API](https://docs.github.com/en/rest/apps/apps)
+
+## Website security PRs
+
+The hourly wrapper uses the ynufes-tech installation to reconcile signed
+automation/audit-candidate commits from the 13 website workflows. No App
+key is sent to Actions. Renovate retains its single routine update group.
+The publisher owns security/pnpm-audit. Manual changes stop replacement.
+A complete repair can squash only after the expected GitHub Actions checks,
+all reported checks and statuses, and GitHub merge rules pass on the current
+head. Partial repairs stay open. A stale base waits for the next daily
+candidate. Run the site's Repair vulnerable dependencies workflow on main
+to refresh sooner. The publisher skips dry runs and explicit CLI selections.
+
+Run python3 renovate/tests/test-wrapper.py and node --test renovate/tests/publisher.test.mjs.

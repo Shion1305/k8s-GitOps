@@ -139,6 +139,13 @@ data:
           ((env.RENOVATE_CONFIG // "{}") | fromjson) * .[$account]
         else empty end
       ' "$CONFIGS")
+      # Never publish from manual repository selections or dry runs.
+      if [[ "$ACCOUNT" == ynufes-tech && "$#" == 0 && -z "${RENOVATE_DRY_RUN:-}" ]]; then
+        if ! node "$(dirname "$0")/publish-audit.mjs" </dev/null; then
+          echo "Website audit publisher failed"
+          EXIT_STATUS=1
+        fi
+      fi
       if run_installation "$@" </dev/null; then
         echo "✓ Renovate completed successfully for installation $INSTALLATION_ID"
       else
@@ -159,3 +166,90 @@ data:
     fi
     echo "========================================="
     exit "$EXIT_STATUS"
+  publish-audit.mjs: |
+    // Only operate on signed, single-parent candidates from the website workflows.
+    const sites = {
+      'ynufes-seiryo22':['audit'], 'ynufes-tokiwa22':['audit'],
+      'ynufes-seiryo23':['verify'], 'ynufes-tokiwa23':['verify'],
+      'ynufes-seiryo24':['verify','lint'], 'ynufes-tokiwa24':['verify'],
+      'ynufes-seiryo25':['verify'], 'ynufes-tokiwa25':['verify','worker'],
+      '25-Welcome-page':['verify'], '26-welcome-page':['audit'],
+      'ynufes-seiryo26':['audit'], 'ynufes-tokiwa26':['audit'],
+      'ynufes-sponsor-page':['audit']
+    }
+    const branch = 'security/pnpm-audit'
+    const stage = 'automation/audit-candidate'
+    const owner = 'ynufes-tech'
+    const allowed = new Set(['package.json','pnpm-lock.yaml','pnpm-workspace.yaml'])
+    const title = 'fix(deps): remediate pnpm audit findings'
+
+    export function trusted(c, base) {
+      return c.parents.length === 1 && c.parents[0].sha === base &&
+        c.author?.id === 41898282 && c.committer?.id === 41898282 &&
+        c.commit.verification.verified && /^pnpm audit [1-9]\d* to \d+$/.test(c.commit.message) &&
+        c.files.length > 0 && c.files.every(f => allowed.has(f.filename) &&
+          ['modified','added'].includes(f.status))
+    }
+
+    export function green(pr, sha, base, required, checks, statuses) {
+      const runs = checks.check_runs
+      return pr.state === 'open' && !pr.draft && pr.head.sha === sha && pr.base.sha === base &&
+        pr.mergeable === true && pr.mergeable_state === 'clean' &&
+        checks.total_count === runs.length && runs.every(c => c.conclusion === 'success') &&
+        required.every(name => runs.some(c => c.name === name && c.app.id === 15368 && c.head_sha === sha)) &&
+        (!statuses.total_count || statuses.state === 'success')
+    }
+
+    async function sync(site, required) {
+      const repo = owner + '/' + site
+      async function api(path, method='GET', body) {
+        const res = await fetch('https://api.github.com/repos/' + repo + '/' + path, {
+          method, headers: {Authorization:'Bearer '+process.env.RENOVATE_TOKEN,
+            Accept:'application/vnd.github+json','Content-Type':'application/json'},
+          body: JSON.stringify(body), signal: AbortSignal.timeout(20000)
+        })
+        if (!res.ok) throw Error(method+' '+path+' returned '+res.status)
+        return res.json()
+      }
+      const refs = await api('git/matching-refs/heads/'+stage)
+      const sha = refs.find(r => r.ref === 'refs/heads/'+stage)?.object.sha
+      if (!sha) return
+      const base = (await api('git/ref/heads/main')).object.sha
+      const candidate = await api('commits/'+sha)
+      if (sha === base || !trusted(candidate,base)) return
+      const list = await api('pulls?state=open&head='+owner+':'+branch)
+      const pr = list[0]
+      if (list.length > 1 || (pr && (pr.user.id !== 252615440 ||
+          pr.head.repo.full_name !== repo || pr.base.ref !== 'main'))) throw Error('Unexpected PR owner or base')
+      const ref = (await api('git/matching-refs/heads/'+branch)).find(r => r.ref === 'refs/heads/'+branch)
+      if (!ref) {
+        await api('git/refs','POST',{ref:'refs/heads/'+branch,sha})
+      } else if (ref.object.sha !== sha) {
+        const old = await api('commits/'+ref.object.sha)
+        if (!trusted(old,old.parents[0]?.sha)) throw Error('Refusing to overwrite manual changes')
+        await api('git/refs/heads/'+branch,'PATCH',{sha,force:true})
+      }
+      if (!pr) {
+        await api('pulls','POST',{title,head:branch,base:'main',
+          body:'Grouped dependency repairs from the full pnpm audit. See the commit for counts. The bot waits for a clean audit, site CI, and required reviews before squash merging.'})
+        console.log(site,'opened security PR')
+        return
+      }
+      if (pr.head.sha !== sha || !candidate.commit.message.endsWith(' to 0')) return
+      const path = 'pulls/'+pr.number
+      const checks = await api('commits/'+sha+'/check-runs?per_page=100')
+      const statuses = await api('commits/'+sha+'/status')
+      const fresh = await api(path)
+      if (!green(fresh,sha,base,required,checks,statuses)) return
+      if ((await api('git/ref/heads/main')).object.sha !== base) return
+      const result = await api(path+'/merge','PUT',{sha,merge_method:'squash'})
+      if (!result.merged) throw Error('Merge blocked')
+      console.log(site,'squash merged',pr.number)
+    }
+
+    if (import.meta.main) {
+      for (const [site,required] of Object.entries(sites)) {
+        try { await sync(site,required) }
+        catch (err) { console.error(site,err.message); process.exitCode=1 }
+      }
+    }
