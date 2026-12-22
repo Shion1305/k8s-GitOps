@@ -100,6 +100,8 @@ already contains JSON, objects merge recursively and override arrays replace
 existing arrays. Renovate then combines the result with its Helm config file.
 Accounts absent from the map run with their original environment.
 
+For `ynufes-tech` the configured author must match the GitHub App identity on signed commits. A mismatch makes Renovate flag its own branches as edited. If the App changes, verify the new commit author email before updating the overlay.
+
 For `ynufes-tech` the bot can process forks without onboarding. Renovate groups
 ordinary upgrades in `renovate/all` and vulnerability fixes in `renovate/security`.
 It targets the lowest fixed version to avoid unnecessary major upgrades.

@@ -124,6 +124,7 @@ class WrapperTests(unittest.TestCase):
         self.assertEqual(before, {"timezone": "UTC"})
         self.assertEqual(after, before)
         self.assertEqual(override["timezone"], "UTC")
+        self.assertEqual(override["gitAuthor"], "renovate-by-shion1305[bot] <252615440+renovate-by-shion1305[bot]@users.noreply.github.com>")
         self.assertIn("{{#if isVulnerabilityAlert}}security{{else}}all", override["force"]["groupSlug"])
         security = override["vulnerabilityAlerts"]
         self.assertEqual(security["groupSlug"], "security")

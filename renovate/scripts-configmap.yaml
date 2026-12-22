@@ -7,6 +7,7 @@ data:
   organization-configs.json: |
     {
       "ynufes-tech": {
+        "gitAuthor": "renovate-by-shion1305[bot] <252615440+renovate-by-shion1305[bot]@users.noreply.github.com>",
         "onboarding": false,
         "forkProcessing": "enabled",
         "osvVulnerabilityAlerts": true,
