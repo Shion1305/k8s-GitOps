@@ -11,11 +11,36 @@ data:
         "forkProcessing": "enabled",
         "osvVulnerabilityAlerts": true,
         "vulnerabilityAlerts": {
-          "vulnerabilityFixStrategy": "highest"
+          "vulnerabilityFixStrategy": "lowest",
+          "groupName": "security fixes",
+          "groupSlug": "security",
+          "addLabels": ["security"]
         },
+        "packageRules": [
+          {
+            "description": "Merge verified security patches only on sites with security CI",
+            "matchRepositories": [
+              "ynufes-tech/ynufes-seiryo22", "ynufes-tech/ynufes-tokiwa22",
+              "ynufes-tech/ynufes-seiryo23", "ynufes-tech/ynufes-tokiwa23",
+              "ynufes-tech/ynufes-seiryo24", "ynufes-tech/ynufes-tokiwa24",
+              "ynufes-tech/ynufes-seiryo25", "ynufes-tech/ynufes-tokiwa25",
+              "ynufes-tech/25-Welcome-page", "ynufes-tech/26-welcome-page",
+              "ynufes-tech/ynufes-seiryo26", "ynufes-tech/ynufes-tokiwa26",
+              "ynufes-tech/ynufes-sponsor-page"
+            ],
+            "matchManagers": ["npm"],
+            "matchUpdateTypes": ["patch"],
+            "matchJsonata": ["isVulnerabilityAlert = true and ($not($exists(isBreaking)) or isBreaking = false)"],
+            "automerge": true,
+            "automergeType": "pr",
+            "automergeStrategy": "squash",
+            "platformAutomerge": false,
+            "ignoreTests": false
+          }
+        ],
         "force": {
-          "groupName": "all dependencies",
-          "groupSlug": "all",
+          "groupName": "{{#if isVulnerabilityAlert}}security fixes{{else}}all dependencies{{/if}}",
+          "groupSlug": "{{#if isVulnerabilityAlert}}security{{else}}all{{/if}}",
           "separateMajorMinor": false,
           "separateMinorPatch": false,
           "separateMultipleMajor": false,

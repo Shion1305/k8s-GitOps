@@ -101,12 +101,18 @@ existing arrays. Renovate then combines the result with its Helm config file.
 Accounts absent from the map run with their original environment.
 
 For `ynufes-tech`, the bot processes forks and can start without onboarding PRs
-because the shared config makes repository configuration optional. Grouping is
-enforced with `force` so older repository rules cannot split major and minor
-updates. Security fixes target the latest eligible version and share the same
-group. A breaking upgrade can delay a security fix in that PR. Special updates
-such as replacements and lock file maintenance may still be separate. This
-configuration does not enable automatic merging or releases.
+because the shared config makes repository configuration optional. Each repository gets a
+`renovate/security` group for vulnerability fixes and a separate `renovate/all`
+group for routine upgrades. The security group targets the lowest version
+that fixes the alerts. Dependencies without an available fix can remain open.
+
+Renovate itself waits for CI and requests a squash merge only when every
+update in the group is an eligible non-breaking npm patch on a listed site.
+Keep required checks and human review rules in GitHub. Never add a repository
+without working PR checks. Unclassified lockfile repairs, larger upgrades and
+non-npm fixes need review. GitHub's native auto-merge setting is independent.
+This rule cannot merge an existing Dependabot PR. Deployment remains the
+responsibility of the site's workflows.
 
 Run `python3 renovate/tests/test-wrapper.py` from the repository root to check
 installation isolation and failure handling. After deployment, check the job
