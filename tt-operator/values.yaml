@@ -10,6 +10,11 @@ tt-k8s-driver-manager:
 
 tt-fabric-manager:
   enabled: true
+  controller:
+    # The controller image is amd64-only. Keep the chart's preference
+    # for nodes without accelerators within the compatible pool.
+    nodeSelector:
+      kubernetes.io/arch: amd64
 
 tt-dra-driver:
   enabled: true

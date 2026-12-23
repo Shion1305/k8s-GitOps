@@ -561,6 +561,18 @@ validate_app() {
     fi
   fi
 
+  # tt-fabric-manager:0.2.30 only publishes a linux/amd64 image. Check the
+  # rendered Deployment so a renamed Helm value cannot silently drop the pin.
+  if [[ "${app_name}" == "tt-operator" ]]; then
+    local controller_arch
+    controller_arch=$(yq -r 'select(.kind == "Deployment" and .metadata.name == "tt-fabric-manager-controller")
+      | .spec.template.spec.nodeSelector."kubernetes.io/arch"' "${rendered}") || return 1
+    if [[ "${controller_arch}" != "amd64" ]]; then
+      fail "${app_name}: Fabric Manager controller must select kubernetes.io/arch=amd64"
+      return 1
+    fi
+  fi
+
   if [[ ! -s "${rendered}" ]]; then
     warn "${app_name}: rendered output was empty — skipping kubeconform"
     SKIPPED_APPS+=("${app_name}")
