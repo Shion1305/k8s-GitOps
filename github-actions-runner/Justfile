@@ -6,7 +6,7 @@ deployment := env_var_or_default("GARM_DEPLOYMENT", "deploy/garm-server")
 owner := env_var_or_default("GARM_OWNER", "Shion1305")
 profile := env_var_or_default("GARM_PROFILE_NAME", "shion1305-k8s")
 credentials := env_var_or_default("GARM_CREDENTIALS_NAME", "shion1305-github-app")
-runner_image := env_var_or_default("GARM_RUNNER_IMAGE", `python3 scripts/runner_image.py image`)
+runner_image := env_var_or_default("GARM_RUNNER_IMAGE", `python3 scripts/runner_release.py image --generic-arch amd64`)
 max_runners := env_var_or_default("GARM_MAX_RUNNERS", "6")
 min_idle_runners := env_var_or_default("GARM_MIN_IDLE_RUNNERS", "0")
 # Ceilings enforced by `just pool-audit`. Deliberately looser than the creation
@@ -174,6 +174,10 @@ pool-add-ubuntu-2605-rust target:
 # Check one repository's 2605 image. Pass apply explicitly to update only its image.
 pool-image-2605 target pool_id mode="check":
   @python3 scripts/runner_release.py {{quote(mode)}} {{quote(target)}} {{quote(pool_id)}} --namespace {{quote(namespace)}} --deployment {{quote(deployment)}}
+
+# Check one generic runner pool. The architecture must match the operator's choice.
+pool-image-generic target pool_id arch mode="check":
+  @python3 scripts/runner_release.py {{quote(mode)}} {{quote(target)}} {{quote(pool_id)}} --generic-arch {{quote(arch)}} --namespace {{quote(namespace)}} --deployment {{quote(deployment)}}
 
 # Register one repository and add both amd64/arm64 pools.
 bootstrap-repo target: (repo-add target) (pool-add-amd target) (pool-add-arm target)
