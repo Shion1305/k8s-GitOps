@@ -62,16 +62,19 @@ kubectl exec -n github-actions-runner deploy/garm-server -- /opt/garm/bin/garm-c
 
 ## Runner Image
 
-From this directory, print the default multi-arch image for amd64 and arm64 pools:
+From this directory, print the approved multi-arch image for generic pools and
+the version tag produced by the build. These can differ during a promotion.
 
 ```bash
+python3 scripts/runner_release.py image --generic-arch amd64
 python3 scripts/runner_image.py image
 ```
 
 The [Dockerfile](runner-image/Dockerfile) selects GitHub's official self-hosted
-runner. The release tag, Justfile default and public Rust PR build all read
-that version. Remove stale local `GARM_RUNNER_IMAGE` overrides to inherit the
-default. The existing pools keep their configured image until explicitly updated.
+runner. The release tag and public Rust PR build read that version. New
+generic pools use the multi-arch digest in [generic.txt](releases/generic.txt).
+Remove local `GARM_RUNNER_IMAGE` overrides to inherit the approved digest.
+Existing pools keep their configured image until explicitly updated.
 The base currently provides Ubuntu
 24.04 based amd64 and arm64 variants. It adds the GARM-compatible entrypoint
 plus common build tools such as Git LFS, Python, Node.js/npm, build-essential,
@@ -90,6 +93,33 @@ This is close to the GitHub official self-hosted runner environment, but it is
 not a full clone of GitHub-hosted `ubuntu-latest` VM images. The Docker CLI and
 buildx are present from the official base image, but these Kubernetes runner
 pods do not include a Docker daemon by default.
+
+### Promote a generic runner
+
+Expired version tags can leave a queued job waiting for a worker even if
+the latest build succeeded. Inspect the pool image and the Pod pull error.
+For an approved release, verify the registry digest and its signature with
+`cosign verify` using the GitHub Actions issuer and the repository's
+`build-garm-runner-image.yaml@refs/heads/main` identity. Check that the signed
+index resolves to both Linux amd64 and arm64 images, including through nested
+indexes. Confirm the runner version is still eligible. Record the build run and
+both platforms in the release PR. Merge the pin before changing a pool.
+
+From an authenticated GARM operator session, use the exact repository, pool UUID
+and architecture. These commands show the read-only check and explicit update.
+
+```bash
+just pool-image-generic <owner/repository> <pool-id> amd64
+just pool-image-generic <owner/repository> <pool-id> amd64 apply
+```
+
+For a generic ARM pool use `arm64`. The command accepts an existing generic
+version tag or digest, verifies the provider and target, then checks the
+returned configuration. A custom image needs separate review. Check the next
+worker's digest, architecture and job status. An existing Pod keeps its original
+image until replaced. If rollback is needed, verify availability and runner
+eligibility of the previous digest, restore its pin in Git and apply it to that
+same pool. Leave the dedicated 2605 image on its own release track.
 
 ## Add Repositories
 

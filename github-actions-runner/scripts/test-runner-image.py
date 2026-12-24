@@ -1,4 +1,4 @@
-"""Keep the build tag, pool default and public PR base consistent."""
+"""Keep the build tag and public PR base consistent."""
 
 from pathlib import Path
 import subprocess

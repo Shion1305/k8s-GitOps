@@ -64,6 +64,9 @@ jobs:
           bash garm-workspaces/tests/helper-lifecycle.sh
           python3 github-actions-runner/scripts/test-pool-audit.py
 
+      - name: Check GARM image releases and pool selection
+        run: python3 github-actions-runner/scripts/test-runner-release.py
+
       # The kube-prometheus-stack mixin dashboards are vendored with their
       # datasource variable pinned (grafana/dashboards/json/). Fail if a chart
       # bump changed the upstream dashboards without a regeneration commit.
