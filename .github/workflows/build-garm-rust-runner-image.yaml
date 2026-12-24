@@ -9,6 +9,8 @@ on:
   pull_request:
     paths:
       - "github-actions-runner/runner-image-rust/**"
+      - "github-actions-runner/runner-image/Dockerfile"
+      - "github-actions-runner/scripts/runner_image.py"
       - ".github/workflows/build-garm-rust-runner-image.yaml"
       - ".github/actions/harbor-build-push/**"
   workflow_dispatch:
@@ -26,8 +28,9 @@ jobs:
       # its push credentials; build against the public parent on native amd64.
       - name: Build Dockerfile with public base
         run: |
+          base=$(python3 github-actions-runner/scripts/runner_image.py base)
           docker buildx build --platform linux/amd64 \
-            --build-arg GARM_IMAGE=ghcr.io/actions/actions-runner:2.338.1 \
+            --build-arg "GARM_IMAGE=$base" \
             --file github-actions-runner/runner-image-rust/Dockerfile \
             github-actions-runner/runner-image-rust
 
