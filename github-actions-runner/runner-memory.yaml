@@ -1,0 +1,42 @@
+# garm-provider-k8s sets garm/flavor on each Pod. Its provider template
+# is shared by all repositories and cannot select a volume per flavor.
+apiVersion: policies.kyverno.io/v1
+kind: NamespacedMutatingPolicy
+metadata:
+  name: runner-memory
+  namespace: github-actions-runner-pods
+spec:
+  autogen:
+    podControllers:
+      controllers: []
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["pods"]
+    objectSelector:
+      matchLabels:
+        app.kubernetes.io/managed-by: garm
+        garm/flavor: memory
+  # Also enforce the namespace when testing the policy with the standalone CLI.
+  matchConditions:
+    - name: runner-namespace
+      expression: "object.metadata.namespace == 'github-actions-runner-pods'"
+  mutations:
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >-
+          Object{
+            spec: Object.spec{
+              volumes: [
+                Object.spec.volumes{
+                  name: 'runner',
+                  emptyDir: Object.spec.volumes.emptyDir{
+                    medium: 'Memory',
+                    sizeLimit: '4Gi'
+                  }
+                }
+              ]
+            }
+          }

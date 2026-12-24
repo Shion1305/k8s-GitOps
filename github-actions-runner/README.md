@@ -11,6 +11,22 @@ GARM works around that by registering each repository as a GARM repository entit
 and installing a `workflow_job` webhook for that repository. Add each
 `Shion1305/<repo>` repository you want to use.
 
+## Memory-backed runner workspaces
+
+The shared amd64 and arm64 providers support an opt-in `memory` flavor.
+After the provider ConfigMap and the namespaced Kyverno policy have synced,
+set the repository pool's flavor to `memory`. Keep its architecture label and
+node placement. New runner pods get a 4 GiB tmpfs at `/runner`, which includes
+the runner installation, checkout and temporary files. Other pools keep
+their existing storage. The dedicated 2605 provider supplies its own volume.
+
+Memory used by tmpfs counts toward the runner container limit. The amd64
+flavor requests 4 GiB and limits usage to 16 GiB. The smaller arm64 nodes
+use a 3 GiB request and a 5 GiB limit. Verify the named volume and limits on
+a fresh pod before retiring old idle runners. Running jobs keep their
+original volumes until they finish. Switching back to `default` only affects
+new pods.
+
 ## Vault Secret
 
 Create the Vault secret before syncing this app:
