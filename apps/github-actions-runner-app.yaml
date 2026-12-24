@@ -3,6 +3,10 @@ kind: Application
 metadata:
   name: github-actions-runner
   namespace: argocd
+  annotations:
+    # Server-side diff attempts a dry-run update of the completed garm-init
+    # Job before its immutable template can be ignored. Keep SSA for sync.
+    argocd.argoproj.io/compare-options: ServerSideDiff=false
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
