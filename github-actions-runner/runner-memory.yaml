@@ -29,6 +29,14 @@ spec:
         expression: >-
           Object{
             spec: Object.spec{
+              containers: [
+                Object.spec.containers{
+                  name: 'runner',
+                  imagePullPolicy: object.spec.containers.exists(c,
+                    c.name == 'runner' && c.image.matches('@sha256:[0-9a-f]{64}$')
+                  ) ? 'IfNotPresent' : 'Always'
+                }
+              ],
               volumes: [
                 Object.spec.volumes{
                   name: 'runner',
