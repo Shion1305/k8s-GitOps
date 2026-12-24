@@ -53,26 +53,20 @@ data:
         nodeSelector:
           kubernetes.io/arch: amd64
           kubernetes.io/hostname: shion-ubuntu-2605
-        # The provider omits its default emptyDir when this named volume is
-        # present. Kubernetes owns the claim for this ephemeral runner Pod.
+        # GARM mounts this named volume at /runner for one job. The runner
+        # assets, checkout and caches share the container's memory budget.
         volumes:
           - name: runner
-            ephemeral:
-              volumeClaimTemplate:
-                spec:
-                  accessModes:
-                    - ReadWriteOnce
-                  storageClassName: garm-2605-workspace
-                  resources:
-                    requests:
-                      storage: 16Gi
+            emptyDir:
+              medium: Memory
+              sizeLimit: 4Gi
         containers:
           - name: runner
             # The 2605 pool requires an image@sha256 reference, so a cached
             # copy of that exact image is safe to reuse on each ephemeral Pod.
             imagePullPolicy: IfNotPresent
             # Keep Rust binaries/toolchains in their prebuilt image layers.
-            # Put Cargo downloads and other caches on the SATA /runner PVC.
+            # Put Cargo downloads and other caches on the /runner tmpfs.
             env:
               - name: CARGO_HOME
                 value: /runner/.cargo
@@ -82,7 +76,7 @@ data:
       default:
         requests:
           cpu: 500m
-          memory: 2Gi
+          memory: 4Gi
         limits:
           memory: 16Gi
   garm-provider-k8s-arm64.yaml: |

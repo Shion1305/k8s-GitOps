@@ -336,11 +336,10 @@ immutable runner image, with `max-runners=20` and `min-idle-runners=3`.
 Request `shion1305-ubuntu-2605` in new workflows; the old
 `shion1305-ubuntu-2605-rust` label remains available during migration. Fork PR
 workflow execution is disabled. The three minimum idle Pods are pinned to
-2605; each runner requests 500m CPU and 2 GiB memory, with a 16 GiB memory
-limit. Idle capacity reserves 1.5 CPU and 6 GiB memory. At twenty concurrent Pods
-the requests reach 10 CPU and 40 GiB; their memory limits sum to 320 GiB,
-which is not reserved physical memory and exceeds the node's allocatable
-memory. The public `k8s-GitOps` smoke pool remains at `min-idle=0`. Twenty-job
+2605. Each runner requests 500m CPU and 4 GiB memory, with a 16 GiB memory
+limit. Three idle Pods reserve 1.5 CPU and 12 GiB memory. Twenty Pods request
+10 CPU and 80 GiB memory. The scheduler may queue work when other pools are
+busy. The public `k8s-GitOps` smoke pool remains at `min-idle=0`. Twenty-job
 overlap has not been benchmarked, so watch node CPU, memory, and I/O pressure
 during busy periods. Long controller jobs can occupy the same pool as Rust or
 deployment jobs; there is no reserved runner slot for deploy or rollback.
@@ -354,14 +353,19 @@ includes Python 3.12, Git and SSH; workflows install `uv` with
 service containers or `docker run` need a different runner. The current Modal
 controller starts its Docker daemon inside Modal, not on the runner.
 
-The [2605 workspace storage app](../garm-workspaces/README.md) gives each new
-runner Pod a disposable `/runner` PVC on the SATA SSD. The 16 GiB request is
-metadata, not an enforced quota; monitor actual free space with concurrent
-jobs. The 2605 provider sets `CARGO_HOME=/runner/.cargo` and
-`XDG_CACHE_HOME=/runner/.cache`, so Cargo downloads and common tool caches use
-the SATA volume as well. The preinstalled Rust commands stay on the image's
-`/usr/local/cargo/bin` PATH and `RUSTUP_HOME=/usr/local/rustup` remains in the
-image. The generic amd64 and arm64 providers retain their `emptyDir` volumes.
+All pools on the dedicated 2605 provider use a per-Pod, memory-backed
+`emptyDir` at `/runner`. Its 4 GiB capacity includes the runner assets copied
+at startup, the checkout, temporary files, `CARGO_HOME=/runner/.cargo` and
+`XDG_CACHE_HOME=/runner/.cache`. These files count toward the same 16 GiB
+limit as the job processes. The kubelet removes the workspace with the Pod.
+Container layers and the GARM server database stay on their existing storage.
+Generic amd64 and arm64 providers keep their disk-backed workspaces.
+
+Run the Rust runner smoke workflow on the dedicated pool after the provider
+config has propagated. Check the filesystem type, available space, memory
+pressure and any OOM kills under concurrent load. Existing Pods retain their
+original mounts until they finish. The [SATA provisioner](../garm-workspaces/README.md)
+remains available if a rollback restores the ephemeral claim template.
 
 After confirming the private repository still has fork PR workflows disabled,
 apply this sizing only to its common 2605 pool:
@@ -539,9 +543,8 @@ These are **not** applied by this repository because they need node-level
 changes, but they are what actually caps runner throughput.
 
 **`shion-ubuntu-2605` has shown high write latency and NVMe timeouts; the cause
-is not established.** Everything
-— `/`, `/var/lib/containerd`, `/var/lib/kubelet`, and therefore every runner's
-`emptyDir` workspace — lives on a single 2 TB `SPCC M.2 PCIe SSD`
+is not established.** The root filesystem, `/var/lib/containerd` and
+`/var/lib/kubelet` live on a single 2 TB `SPCC M.2 PCIe SSD`
 (`/dev/nvme0n1p2`). SMART data recorded during the July incident:
 
 | Metric | Value | Reading |
@@ -562,8 +565,7 @@ A 30-second write timeout can stall containerd and delay pod teardown or
 startup. The measurements do not distinguish sustained workload writes,
 controller or firmware behavior, filesystem effects, and device faults. Check
 per-process writes, containerd snapshot activity, NVMe latency, and device
-health before choosing a fix. A separate local device for CI workspaces is an
-option if measurements show workspace writes are the bottleneck.
+health before choosing a fix.
 
 **kubelet serializes image pulls.** `serializeImagePulls` defaults to true, so
 one slow pull blocks every other pod's start on that node — including pods that

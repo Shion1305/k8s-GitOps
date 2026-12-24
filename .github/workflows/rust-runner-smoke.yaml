@@ -32,6 +32,15 @@ jobs:
           EXPECTED_MACHINE: ${{ inputs.runner_pool == 'shion1305-arm' && 'aarch64' || 'x86_64' }}
         run: test "$(uname -m)" = "$EXPECTED_MACHINE"
 
+      - name: Verify the memory-backed workspace
+        if: inputs.runner_pool == 'shion1305-ubuntu-2605-rust'
+        run: |
+          df -hT /runner "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
+          for dir in /runner "$GITHUB_WORKSPACE" "$RUNNER_TEMP"; do
+            test "$(stat -f -c %T "$dir")" = tmpfs
+            test "$(stat -c %d "$dir")" = "$(stat -c %d /runner)"
+          done
+
       - name: Verify preinstalled Rust toolchain
         if: inputs.runner_pool == 'shion1305-ubuntu-2605-rust'
         run: |
