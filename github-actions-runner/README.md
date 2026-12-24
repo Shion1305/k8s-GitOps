@@ -19,6 +19,8 @@ set the repository pool's flavor to `memory`. Keep its architecture label and
 node placement. New runner pods get a 4 GiB tmpfs at `/runner`, which includes
 the runner installation, checkout and temporary files. Other pools keep
 their existing storage. The dedicated 2605 provider supplies its own volume.
+The memory flavor reuses a cached runner image only for immutable SHA-256
+references. Mutable tags still go through the registry at every start.
 
 Memory used by tmpfs counts toward the runner container limit. The amd64
 flavor requests 4 GiB and limits usage to 16 GiB. The smaller arm64 nodes
@@ -375,7 +377,8 @@ at startup, the checkout, temporary files, `CARGO_HOME=/runner/.cargo` and
 `XDG_CACHE_HOME=/runner/.cache`. These files count toward the same 16 GiB
 limit as the job processes. The kubelet removes the workspace with the Pod.
 Container layers and the GARM server database stay on their existing storage.
-Generic amd64 and arm64 providers keep their disk-backed workspaces.
+The default flavor on the generic amd64 and arm64 providers uses disk.
+See [memory-backed workspaces](#memory-backed-runner-workspaces) for the opt-in flavor.
 
 Run the Rust runner smoke workflow on the dedicated pool after the provider
 config has propagated. Check the filesystem type, available space, memory
@@ -436,12 +439,12 @@ legacy Rust labels, and a digest-pinned runner image.
 
 Outside that scoped pool, keep `min_idle_runners` at 0, or at most 1 for a
 repository with continuous CI traffic. **Idle runners are not free.** Every
-idle runner is a *fresh pod* whose image must be pulled and unpacked before
-the runner can register, and:
+idle runner requires a fresh pod and a locally available image before it
+can register.
 
-- The generic providers use `imagePullPolicy: Always`, so each cold start goes
-  back to Harbor. The dedicated 2605 provider uses `IfNotPresent` with an
-  immutable image digest, so replacement Pods can reuse the local image.
+- Generic providers default to `imagePullPolicy: Always`. The memory flavor
+  with a digest-pinned image and the dedicated 2605 provider use
+  `IfNotPresent` so replacement pods can reuse the local image.
 - kubelet pulls images **one at a time per node** (`serializeImagePulls` defaults
   to true), so N idle runners become N serialized pulls on whichever node the
   scheduler picked.
@@ -455,9 +458,8 @@ multi-gigabyte image that is enough to saturate a node's disk.
 
 ### Pools on large or mutable images
 
-`Shion1305/crypto-auto-trading` (amd64) does not use the shared
-`garm-runner` image; it uses its own ~1.2 GB `crypto-auto-trading-ci:latest`.
-For pools like this, prefer a pinned tag over `:latest` where possible, and keep
+`Shion1305/crypto-auto-trading` uses its own `crypto-auto-trading-ci`
+image on amd64. For large images, pin the digest and keep
 `min_idle_runners` at 0-1. See the incident note under
 [Runners stuck in ContainerCreating](#runners-stuck-in-containercreating).
 
@@ -484,6 +486,15 @@ Key metric families: `garm_health`, `garm_runner_status`, `garm_job_status`,
 `garm_github_errors_total`, `garm_github_rate_limit_*`, `garm_webhook_received`.
 
 ## Troubleshooting
+
+### Queued jobs without runner pods
+
+Check the repository and requested labels on the GARM dashboard. If queued
+jobs match an enabled pool but even its minimum idle capacity is missing,
+inspect the controller logs for `generate-jitconfig` failures. GARM calls the
+GitHub API before creating a runner pod. A stalled request can leave one
+repository waiting while the controller and other pools remain healthy.
+Compare the GitHub operations and error counters with the runner count.
 
 ### Runners stuck in ContainerCreating
 
