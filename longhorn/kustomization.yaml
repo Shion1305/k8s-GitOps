@@ -13,3 +13,4 @@ resources:
   - httproute-internal.yaml
   # Longhorn settings
   - settings.yaml
+  - servicemonitor.yaml
