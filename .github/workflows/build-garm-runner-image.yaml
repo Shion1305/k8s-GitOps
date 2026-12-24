@@ -5,24 +5,50 @@ on:
     branches: [main]
     paths:
       - "github-actions-runner/runner-image/**"
+      - "github-actions-runner/scripts/runner_image.py"
+      - ".github/workflows/build-garm-runner-image.yaml"
   pull_request:
     paths:
       - "github-actions-runner/runner-image/**"
+      - "github-actions-runner/scripts/runner_image.py"
+      - "github-actions-runner/scripts/test-runner-image.py"
       - ".github/workflows/build-garm-runner-image.yaml"
       - ".github/actions/harbor-build-push/**"
   workflow_dispatch:
 
 jobs:
+  dockerfile-check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test version selection
+        run: python3 github-actions-runner/scripts/test-runner-image.py
+      - uses: ./.github/actions/harbor-build-push
+        with:
+          image: harbor.shion1305.com/shion1305/garm-runner
+          context: ./github-actions-runner/runner-image
+          push: 'false'
+
   build-push:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
     steps:
       - uses: actions/checkout@v7
+      - name: Derive the release tag from the runner base
+        id: runner
+        run: |
+          python3 github-actions-runner/scripts/test-runner-image.py
+          tag=$(python3 github-actions-runner/scripts/runner_image.py tag)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/harbor-build-push
         with:
           image: harbor.shion1305.com/shion1305/garm-runner
           context: ./github-actions-runner/runner-image
-          push: ${{ github.event_name != 'pull_request' }}
-          extra-tags: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && '2.338.1-ubuntu24.04,latest' || '' }}
+          push: 'true'
+          extra-tags: ${{ format('{0},latest', steps.runner.outputs.tag) }}
