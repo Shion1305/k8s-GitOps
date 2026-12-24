@@ -249,16 +249,45 @@ Publish with the
 [`garm-runner-rust - build & push image`](../.github/workflows/build-garm-rust-runner-image.yaml)
 workflow. Its run summary prints the immutable
 `harbor.shion1305.com/shion1305/garm-runner-rust@sha256:...` reference. Update
-the GARM base digest in the Rust Dockerfile when publishing a new generic
-runner base. Put the published Rust image reference in the local
-`GARM_RUST_2605_RUNNER_IMAGE` setting. Once `shion-ubuntu-2605` is Ready,
-register each repository and create its 2605 pool:
+the GARM base digest in the Rust Dockerfile when adopting a new generic
+runner base. The [approved image](releases/ubuntu-2605.txt) lives outside
+the image build context so promoting a digest does not rebuild it. New
+pools use that reference by default. An explicit local
+`GARM_RUST_2605_RUNNER_IMAGE` can override it for creation only.
+Once `shion-ubuntu-2605` is Ready, register each repository and create its 2605 pool:
 
 ```bash
 cd github-actions-runner
 just repo-add k8s-GitOps # Omit if the repository is already registered.
 just pool-add-ubuntu-2605-rust k8s-GitOps
 ```
+
+#### Promote a release to an existing pool
+
+1. Verify the successful Rust publish run on `main`, its amd64 manifest and
+   the installed runner's eligibility. Verify the immutable image with
+   `cosign verify` using the GitHub Actions issuer and this repository's
+   `build-garm-rust-runner-image.yaml@refs/heads/main` workflow identity.
+   Record the source run and validation in the release PR.
+2. Change only `releases/ubuntu-2605.txt` for a promotion. Review and merge
+   the pin before applying it. GARM stores live pool configuration separately.
+   Argo CD does not change existing pools when this file changes.
+3. With the authenticated operator CLI, check one target from this directory.
+   Supply its exact repository name and pool ID from `just pool-list`.
+   The default check exits nonzero on drift and makes no changes.
+
+   ```bash
+   just pool-image-2605 <owner/repository> <pool-id>
+   just pool-image-2605 <owner/repository> <pool-id> apply
+   ```
+
+4. The apply command checks identity, provider, architecture and current
+   image family, updates only the image and reads the pool back. It leaves
+   other pools and running jobs alone. Inspect the next Pod's image digest,
+   node placement and workspace claim. Confirm job completion and PVC cleanup.
+   For rollback, recheck the previous runner version's eligibility, restore
+   its verified digest by PR and apply to the same pool. Do not restore an
+   expired runner.
 
 The recipe requires the dedicated Rust image at an immutable digest, verifies
 that the node is Ready, and starts with `min-idle-runners=0` and
