@@ -119,7 +119,9 @@ data:
       # The runner-memory policy mounts /runner as tmpfs for this flavor.
       memory:
         requests:
-          cpu: 500m
+          # Two on-demand runners fit the remaining 205m on the ARM worker.
+          # Leave CPU uncapped so a build can use spare cores.
+          cpu: 100m
           memory: 3Gi
         limits:
           memory: 5Gi
