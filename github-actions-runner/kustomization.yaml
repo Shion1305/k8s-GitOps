@@ -5,6 +5,7 @@ resources:
   - namespace.yaml
   - external-secret.yaml
   - configmap.yaml
+  - runner-memory.yaml
   - rbac.yaml
   - pvc.yaml
   - deployment.yaml
