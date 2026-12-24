@@ -1,0 +1,28 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: longhorn-storage
+  namespace: longhorn-system
+spec:
+  selector:
+    matchLabels:
+      app: longhorn-manager
+      app.kubernetes.io/instance: longhorn
+  endpoints:
+    # Each manager exports its own subset. Scrape all endpoints, never the service VIP.
+    - port: manager
+      path: /metrics
+      interval: 10s
+      scrapeTimeout: 5s
+      relabelings:
+        - action: keep
+          sourceLabels: [__meta_kubernetes_service_name]
+          regex: longhorn-backend
+      metricRelabelings:
+        # Detached volumes in state unknown have zeroes for all three retained states.
+        # Keep the packed SMART attribute 188 as a gauge. Its magnitude is vendor-specific.
+        - action: keep
+          sourceLabels: [__name__, state, attribute_id]
+          regex: 'longhorn_volume_robustness;(healthy|degraded|faulted);|longhorn_disk_health;;|longhorn_disk_health_attribute_raw;;188'
+        - action: labeldrop
+          regex: 'pvc|pvc_namespace'
