@@ -35,7 +35,7 @@ jobs:
             github-actions-runner/runner-image-rust
 
   build-push:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     # Build natively for the amd64 host shion-ubuntu-2605.
     runs-on: ubuntu-24.04
     permissions:

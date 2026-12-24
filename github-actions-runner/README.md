@@ -77,8 +77,10 @@ The base currently provides Ubuntu
 plus common build tools such as Git LFS, Python, Node.js/npm, build-essential,
 cmake, zip/unzip, zstd, rsync, and OpenSSH client.
 
-Build and publish it with the `garm-runner - build & push image` GitHub Actions
-workflow. On `main`, that workflow publishes:
+Use the `garm-runner - build & push image` GitHub Actions workflow.
+Both runner workflows give PR builds only read access to repository contents.
+Only the publish jobs on `main` request an OIDC token, including manual runs.
+The generic workflow publishes:
 
 - `harbor.shion1305.com/shion1305/garm-runner:<commit-sha>`
 - `harbor.shion1305.com/shion1305/garm-runner:<runner-version>-ubuntu24.04`
