@@ -150,7 +150,7 @@ pool-add-ubuntu-2605-rust target:
     echo "usage: just pool-add-ubuntu-2605-rust <repo|owner/repo>" >&2
     exit 2
   fi
-  image="${GARM_RUST_2605_RUNNER_IMAGE:-}"
+  image="${GARM_RUST_2605_RUNNER_IMAGE:-$(python3 scripts/runner_release.py image)}"
   if [[ ! "$image" =~ ^harbor\.shion1305\.com/shion1305/garm-runner-rust@sha256:[0-9a-f]{64}$ ]]; then
     echo "GARM_RUST_2605_RUNNER_IMAGE must be a digest-pinned garm-runner-rust image" >&2
     exit 2
@@ -170,6 +170,10 @@ pool-add-ubuntu-2605-rust target:
     --os-type linux \
     --os-arch amd64 \
     --tags shion1305-ubuntu-2605,shion1305-ubuntu-2605-rust
+
+# Check one repository's 2605 image. Pass apply explicitly to update only its image.
+pool-image-2605 target pool_id mode="check":
+  @python3 scripts/runner_release.py {{quote(mode)}} {{quote(target)}} {{quote(pool_id)}} --namespace {{quote(namespace)}} --deployment {{quote(deployment)}}
 
 # Register one repository and add both amd64/arm64 pools.
 bootstrap-repo target: (repo-add target) (pool-add-amd target) (pool-add-arm target)
