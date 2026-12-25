@@ -7,11 +7,14 @@ data:
   organization-configs.json: |
     {
       "ynufes-tech": {
+        "extends": [],
         "gitAuthor": "renovate-by-shion1305[bot] <252615440+renovate-by-shion1305[bot]@users.noreply.github.com>",
         "onboarding": false,
+        "requireConfig": "required",
         "forkProcessing": "enabled",
         "osvVulnerabilityAlerts": true,
         "vulnerabilityAlerts": {
+          "enabled": true,
           "vulnerabilityFixStrategy": "lowest",
           "groupName": "security fixes",
           "groupSlug": "security",
@@ -19,15 +22,72 @@ data:
         },
         "packageRules": [
           {
-            "description": "Squash non-breaking npm security fixes only on sites with security CI",
+            "description": "Disable all non-security dependency updates across ynufes-tech",
+            "matchPackageNames": ["*"],
+            "enabled": false
+          },
+          {
+            "description": "Platform auto-merge non-breaking npm security fixes on public repos with security CI rulesets",
             "matchRepositories": [
               "ynufes-tech/ynufes-seiryo22", "ynufes-tech/ynufes-tokiwa22",
               "ynufes-tech/ynufes-seiryo23", "ynufes-tech/ynufes-tokiwa23",
               "ynufes-tech/ynufes-seiryo24", "ynufes-tech/ynufes-tokiwa24",
               "ynufes-tech/ynufes-seiryo25", "ynufes-tech/ynufes-tokiwa25",
+              "ynufes-tech/ynufes-ad-size-checker"
+            ],
+            "matchManagers": ["npm"],
+            "matchUpdateTypes": ["patch", "minor"],
+            "matchJsonata": ["isVulnerabilityAlert = true and ($not($exists(isBreaking)) or isBreaking = false)"],
+            "automerge": true,
+            "automergeType": "pr",
+            "automergeStrategy": "squash",
+            "platformAutomerge": true,
+            "ignoreTests": false
+          },
+          {
+            "description": "Platform auto-merge non-breaking pnpm security pins in CI on public sites",
+            "matchRepositories": [
+              "ynufes-tech/ynufes-seiryo22", "ynufes-tech/ynufes-tokiwa22",
+              "ynufes-tech/ynufes-seiryo23", "ynufes-tech/ynufes-tokiwa23",
+              "ynufes-tech/ynufes-seiryo24", "ynufes-tech/ynufes-tokiwa24",
+              "ynufes-tech/ynufes-seiryo25", "ynufes-tech/ynufes-tokiwa25"
+            ],
+            "matchManagers": ["github-actions"],
+            "matchDepTypes": ["uses-with"],
+            "matchDepNames": ["pnpm"],
+            "matchFileNames": [".github/workflows/security.yaml", ".github/workflows/security.yml"],
+            "matchUpdateTypes": ["patch", "minor"],
+            "matchJsonata": ["isVulnerabilityAlert = true and ($not($exists(isBreaking)) or isBreaking = false)"],
+            "automerge": true,
+            "automergeType": "pr",
+            "automergeStrategy": "squash",
+            "platformAutomerge": true,
+            "ignoreTests": false
+          },
+          {
+            "description": "Platform auto-merge non-breaking Dockerfile security fixes on public Cloud Run repos",
+            "matchRepositories": [
+              "ynufes-tech/ynufes-seiryo23", "ynufes-tech/ynufes-tokiwa23",
+              "ynufes-tech/ynufes-seiryo24", "ynufes-tech/ynufes-tokiwa24",
+              "ynufes-tech/ynufes-seiryo25", "ynufes-tech/ynufes-tokiwa25",
+              "ynufes-tech/ynufes-cloudrun-staging"
+            ],
+            "matchManagers": ["dockerfile"],
+            "matchUpdateTypes": ["patch", "minor"],
+            "matchJsonata": ["isVulnerabilityAlert = true and ($not($exists(isBreaking)) or isBreaking = false)"],
+            "automerge": true,
+            "automergeType": "pr",
+            "automergeStrategy": "squash",
+            "platformAutomerge": true,
+            "ignoreTests": false
+          },
+          {
+            "description": "Bot-managed squash auto-merge for non-breaking npm security fixes on private repos (GitHub Free)",
+            "matchRepositories": [
               "ynufes-tech/25-Welcome-page", "ynufes-tech/26-welcome-page",
               "ynufes-tech/ynufes-seiryo26", "ynufes-tech/ynufes-tokiwa26",
-              "ynufes-tech/ynufes-sponsor-page"
+              "ynufes-tech/ynufes-sponsor-page", "ynufes-tech/ynufes-cloudflare-release",
+              "ynufes-tech/stg-guardian", "ynufes-tech/flying-momesen"
             ],
             "matchManagers": ["npm"],
             "matchUpdateTypes": ["patch", "minor"],
@@ -39,12 +99,8 @@ data:
             "ignoreTests": false
           },
           {
-            "description": "Squash non-breaking pnpm security pins in CI only on sites with security CI",
+            "description": "Bot-managed squash auto-merge for non-breaking pnpm security pins in CI on private sites",
             "matchRepositories": [
-              "ynufes-tech/ynufes-seiryo22", "ynufes-tech/ynufes-tokiwa22",
-              "ynufes-tech/ynufes-seiryo23", "ynufes-tech/ynufes-tokiwa23",
-              "ynufes-tech/ynufes-seiryo24", "ynufes-tech/ynufes-tokiwa24",
-              "ynufes-tech/ynufes-seiryo25", "ynufes-tech/ynufes-tokiwa25",
               "ynufes-tech/25-Welcome-page", "ynufes-tech/26-welcome-page",
               "ynufes-tech/ynufes-seiryo26", "ynufes-tech/ynufes-tokiwa26",
               "ynufes-tech/ynufes-sponsor-page"
@@ -60,11 +116,26 @@ data:
             "automergeStrategy": "squash",
             "platformAutomerge": false,
             "ignoreTests": false
+          },
+          {
+            "description": "Bot-managed squash auto-merge for non-breaking Dockerfile security fixes on private Cloud Run repos",
+            "matchRepositories": [
+              "ynufes-tech/25-Welcome-page",
+              "ynufes-tech/ynufes-cloudrun-dev", "ynufes-tech/ynufes-cloudrun-release"
+            ],
+            "matchManagers": ["dockerfile"],
+            "matchUpdateTypes": ["patch", "minor"],
+            "matchJsonata": ["isVulnerabilityAlert = true and ($not($exists(isBreaking)) or isBreaking = false)"],
+            "automerge": true,
+            "automergeType": "pr",
+            "automergeStrategy": "squash",
+            "platformAutomerge": false,
+            "ignoreTests": false
           }
         ],
         "force": {
-          "groupName": "{{#if isVulnerabilityAlert}}security fixes{{else}}all dependencies{{/if}}",
-          "groupSlug": "{{#if isVulnerabilityAlert}}security{{else}}all{{/if}}",
+          "groupName": "security fixes",
+          "groupSlug": "security",
           "separateMajorMinor": false,
           "separateMinorPatch": false,
           "separateMultipleMajor": false,
@@ -234,7 +305,8 @@ data:
 
     export function trusted(c, base) {
       return c.parents.length === 1 && c.parents[0].sha === base &&
-        c.author?.id === 41898282 && c.committer?.id === 41898282 &&
+        c.author?.id === 41898282 &&
+        (c.committer?.id === 41898282 || c.committer?.id === 19864447) &&
         c.commit.verification.verified && /^pnpm audit [1-9]\d* to \d+$/.test(c.commit.message) &&
         c.files.length > 0 && c.files.every(f => allowed.has(f.filename) &&
           ['modified','added'].includes(f.status))
@@ -244,8 +316,9 @@ data:
       const runs = checks.check_runs
       return pr.state === 'open' && !pr.draft && pr.head.sha === sha && pr.base.sha === base &&
         pr.mergeable === true && pr.mergeable_state === 'clean' &&
-        checks.total_count === runs.length && runs.every(c => c.conclusion === 'success') &&
-        required.every(name => runs.some(c => c.name === name && c.app.id === 15368 && c.head_sha === sha)) &&
+        checks.total_count === runs.length &&
+        runs.every(c => ['success', 'skipped', 'neutral'].includes(c.conclusion)) &&
+        required.every(name => runs.some(c => c.name === name && c.app.id === 15368 && c.head_sha === sha && c.conclusion === 'success')) &&
         (!statuses.total_count || statuses.state === 'success')
     }
 

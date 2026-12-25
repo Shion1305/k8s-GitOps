@@ -102,20 +102,9 @@ Accounts absent from the map run with their original environment.
 
 For `ynufes-tech` the configured author must match the GitHub App identity on signed commits. A mismatch makes Renovate flag its own branches as edited. If the App changes, verify the new commit author email before updating the overlay.
 
-For `ynufes-tech` the bot can process forks without onboarding. Renovate groups
-ordinary upgrades in `renovate/all` and vulnerability fixes in `renovate/security`.
-It targets the lowest fixed version to avoid unnecessary major upgrades.
-Only the 13 listed sites opt into Renovate-managed squash merges for npm
-security patches and minor updates that are not flagged as breaking. The same policy covers pnpm version inputs in security.yaml and security.yml
-managed by GitHub Actions. Other workflow dependencies stay manual. Every
-update in the group must qualify. Renovate waits for CI on a subsequent run.
-The GitHub auto-merge toggle can remain off. Unlisted repositories and
-major updates retain manual review.
+For `ynufes-tech` the bot requires an explicit `renovate.json` (`requireConfig: "required"`, `onboarding: false`) and processes only security vulnerability updates (`vulnerabilityAlerts.enabled: true`, `osvVulnerabilityAlerts: true`, non-security updates disabled). It groups vulnerability fixes in `renovate/security` and targets the lowest fixed version to avoid unnecessary major upgrades. Listed repositories with security CI opt into squash auto-merge for non-breaking (`patch`/`minor`) npm, Dockerfile, and `security.y*ml` pnpm security fixes: public repositories use GitHub native auto-merge (`platformAutomerge: true`) backed by repository rulesets, while private repositories on the GitHub Free plan use Renovate-managed squash merges (`platformAutomerge: false`, `ignoreTests: false`). Unlisted repositories and breaking/major updates retain manual review.
 
-Run `python3 renovate/tests/test-wrapper.py` from the repository root to check
-installation isolation and failure handling. After deployment, check the job
-logs for `Applying Renovate configuration for ynufes-tech` and verify the
-`renovate/all` branch in a repository with pending updates.
+Run `python3 renovate/tests/test-wrapper.py` and `node --test renovate/tests/publisher.test.mjs` from the repository root to verify wrapper isolation, configuration schema, and audit publisher checks.
 
 ## Monitoring
 
