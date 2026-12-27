@@ -16,7 +16,6 @@
   "commitMessagePrefix": "chore(deps):",
   "commitMessageAction": "update",
   "commitMessageTopic": "{{depName}}",
-  "gitAuthor": "shion-bot <bot@github.shion.pro>",
   "packageRules": [
     {
       "description": "Schedule ArgoCD Application Helm chart updates",

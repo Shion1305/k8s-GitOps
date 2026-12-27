@@ -45,7 +45,6 @@ renovate:
       "autodiscoverFilter": ["Shion1305/*", "*/*"],
       "onboarding": true,
       "requireConfig": "optional",
-      "gitAuthor": "Automation by Shion1305 <bot@github.shion.pro>",
       "username": "renovate-by-shion1305[bot]",
       "repositories": ["Lumos-Programming/lumos-web"],
       "ignorePaths": [],
