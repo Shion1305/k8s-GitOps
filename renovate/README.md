@@ -52,10 +52,18 @@ stringData:
 3. For each installation, regenerates the App JWT and generates a short-lived access token
 4. Runs Renovate with that token
 
-**Commit Signing**:
-- Git author: `Automation by Shion1305 <bot@github.shion.pro>`
-- GPG key must be unprotected (no passphrase) for headless operation
-- Add GPG public key to GitHub to enable "Verified" badges
+### Commit identity
+
+The shared `username` is `renovate-by-shion1305[bot]`. Renovate
+[discovers the commit author](https://docs.renovatebot.com/modules/platform/github/)
+from each GitHub App installation token. Leave `gitAuthor` unset in the shared
+configuration, installation overrides and repository configs. An email that
+differs from the one GitHub records on the App's commits makes Renovate treat
+its own branches as manually edited, blocking rebases and auto-merge.
+
+For local Git commits, the optional `RENOVATE_GIT_PRIVATE_KEY` must be
+usable without a passphrase. Register the corresponding public key with
+GitHub for signature verification.
 
 ## Key Configuration
 
@@ -99,8 +107,6 @@ override via `RENOVATE_CONFIG` to just that process. If this environment variabl
 already contains JSON, objects merge recursively and override arrays replace
 existing arrays. Renovate then combines the result with its Helm config file.
 Accounts absent from the map run with their original environment.
-
-For `ynufes-tech` the configured author must match the GitHub App identity on signed commits. A mismatch makes Renovate flag its own branches as edited. If the App changes, verify the new commit author email before updating the overlay.
 
 For `ynufes-tech` the bot requires an explicit `renovate.json` (`requireConfig: "required"`, `onboarding: false`) and processes only security vulnerability updates (`vulnerabilityAlerts.enabled: true`, `osvVulnerabilityAlerts: true`, non-security updates disabled). It groups vulnerability fixes in `renovate/security` and targets the lowest fixed version to avoid unnecessary major upgrades. Listed repositories with security CI opt into squash auto-merge for non-breaking (`patch`/`minor`) npm, Dockerfile, and `security.y*ml` pnpm security fixes: public repositories use GitHub native auto-merge (`platformAutomerge: true`) backed by repository rulesets, while private repositories on the GitHub Free plan use Renovate-managed squash merges (`platformAutomerge: false`, `ignoreTests: false`). Unlisted repositories and breaking/major updates retain manual review.
 

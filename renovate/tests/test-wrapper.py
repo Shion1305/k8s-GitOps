@@ -61,6 +61,17 @@ state_path.write_text(json.dumps(state))
 
 
 class WrapperTests(unittest.TestCase):
+    def test_configs_leave_commit_author_to_the_github_app(self):
+        shared = subprocess.check_output(
+            ["yq", "-r", ".renovate.config", str(CONFIG_MAP.with_name("values.yaml"))],
+            text=True,
+        )
+        config = json.loads(shared)
+        self.assertEqual(config["username"], "renovate-by-shion1305[bot]")
+        self.assertNotIn("gitAuthor", config)
+        repository = json.loads((CONFIG_MAP.parents[1] / "renovate.json").read_text())
+        self.assertNotIn("gitAuthor", repository)
+
     def run_wrapper(self, **scenario):
         with tempfile.TemporaryDirectory(prefix="renovate-wrapper-") as directory:
             root = Path(directory)
@@ -127,7 +138,8 @@ class WrapperTests(unittest.TestCase):
         self.assertEqual(override["extends"], [])
         self.assertEqual(override["requireConfig"], "required")
         self.assertFalse(override["onboarding"])
-        self.assertEqual(override["gitAuthor"], "renovate-by-shion1305[bot] <252615440+renovate-by-shion1305[bot]@users.noreply.github.com>")
+        self.assertNotIn("gitAuthor", override)
+        self.assertNotIn("username", override)
         self.assertEqual(override["force"]["groupSlug"], "security")
         security = override["vulnerabilityAlerts"]
         self.assertTrue(security["enabled"])
