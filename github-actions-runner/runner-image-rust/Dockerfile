@@ -2,7 +2,7 @@
 
 # Keep both sources pinned to multi-platform OCI indexes. BuildKit selects the
 # toolchain matching each output platform without running rustup under QEMU.
-ARG RUST_IMAGE=rust:1.99.1-slim-bookworm@sha256:f2c004e3d2d8b547e8cf7ffbc29205385f4e71d23e53e4e383065db5e9f822cd
+ARG RUST_IMAGE=rust:1.101.0-slim-bookworm@sha256:caa025454039d15b7ee1b7b546feda744fd691614fb9a9299c92b33459e0d7de
 ARG GARM_IMAGE=harbor.shion1305.com/shion1305/garm-runner@sha256:c11081161c1084f2fabe78940cff9d5f608caf7e5a0e09474b5d5cfed41bd149
 
 FROM ${RUST_IMAGE} AS rust-toolchain
